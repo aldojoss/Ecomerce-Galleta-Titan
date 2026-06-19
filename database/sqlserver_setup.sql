@@ -26,7 +26,24 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID('dbo.contact_messages', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.contact_messages (
+        message_id NVARCHAR(32) NOT NULL PRIMARY KEY,
+        created_at NVARCHAR(40) NOT NULL,
+        contact_name NVARCHAR(160) NOT NULL,
+        contact_channel NVARCHAR(160) NOT NULL,
+        message NVARCHAR(MAX) NOT NULL
+    );
+END
+GO
+
 SELECT TOP 30 *
 FROM dbo.preorders
+ORDER BY created_at DESC;
+GO
+
+SELECT TOP 30 *
+FROM dbo.contact_messages
 ORDER BY created_at DESC;
 GO

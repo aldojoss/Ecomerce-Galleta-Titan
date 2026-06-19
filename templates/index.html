@@ -607,17 +607,16 @@
       <div class="container-xl">
         <div class="section-head reveal">
           <p class="eyebrow">Confianza</p>
-          <h2>Reseñas piloto y políticas visibles.</h2>
-          <p>La marca muestra opiniones, condiciones y manejo de datos para que el cliente compre con más seguridad.</p>
+          <h2>Validación real y políticas visibles.</h2>
+          <p>La marca comunica el estado piloto del producto, condiciones y manejo de datos sin usar testimonios inventados.</p>
         </div>
 
-        <div class="testimonial-grid">
-          {% for item in product.testimonials %}
-          <article class="testimonial-card reveal">
-            <div class="rating" aria-label="Calificación {{ item.rating }}">★★★★★ <span>{{ item.rating }}</span></div>
-            <p>“{{ item.text }}”</p>
-            <strong>{{ item.name }}</strong>
-            <small>{{ item.role }}</small>
+        <div class="trust-grid">
+          {% for item in product.trust_points %}
+          <article class="trust-card reveal">
+            <i class="bi {{ item.icon }}"></i>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.text }}</p>
           </article>
           {% endfor %}
         </div>

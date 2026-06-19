@@ -328,10 +328,39 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  contactForm?.addEventListener('submit', event => {
+  contactForm?.addEventListener('submit', async event => {
     event.preventDefault();
-    setMessage(contactMessage, 'success', 'Consulta recibida. Para presentación, este formulario confirma el contacto; el seguimiento se realiza por WhatsApp o correo.');
-    contactForm.reset();
+    const submitButton = contactForm.querySelector('button[type="submit"]');
+    const payload = Object.fromEntries(new FormData(contactForm).entries());
+
+    try {
+      submitButton.disabled = true;
+      submitButton.innerHTML = '<i class="bi bi-hourglass-split"></i> Enviando...';
+
+      const response = await fetch('/contacto', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        const errors = data.errors?.join(' ') || 'No se pudo registrar la consulta.';
+        throw new Error(errors);
+      }
+
+      setMessage(
+        contactMessage,
+        'success',
+        `Consulta ${data.contact.message_id} registrada. Queda lista para seguimiento.`
+      );
+      contactForm.reset();
+    } catch (error) {
+      setMessage(contactMessage, 'error', error.message);
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = '<i class="bi bi-send"></i> Enviar consulta';
+    }
   });
 
   fetchQuote().catch(error => console.warn(error.message));

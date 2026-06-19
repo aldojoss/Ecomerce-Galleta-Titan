@@ -208,24 +208,21 @@ PRODUCT = {
         "Tiempo estimado: entrega o retiro coordinado en el mismo día o siguiente jornada.",
         "Costo de envío: se confirma según zona antes de finalizar el pedido.",
     ],
-    "testimonials": [
+    "trust_points": [
         {
-            "name": "Cliente piloto",
-            "role": "Estudiante universitario",
-            "rating": "5.0",
-            "text": "La textura se siente casera y llena bastante para media mañana.",
+            "title": "Producto en etapa piloto",
+            "text": "Los testimonios se publicarán únicamente cuando exista validación documentada con clientes reales.",
+            "icon": "bi-clipboard2-check",
         },
         {
-            "name": "Compra de prueba",
-            "role": "Trabajador de oficina",
-            "rating": "4.8",
-            "text": "Me gustó que viene lista para llevar y no se siente como snack vacío.",
+            "title": "Prototipo real visible",
+            "text": "Las fotos usadas corresponden al prototipo físico disponible, con textura, peso y empaque piloto.",
+            "icon": "bi-camera",
         },
         {
-            "name": "Punto de venta",
-            "role": "Validación comercial",
-            "rating": "5.0",
-            "text": "El empaque transparente ayuda porque el cliente ve la galleta real.",
+            "title": "Preventa trazable",
+            "text": "Los pedidos anticipados se registran con código, cantidad, canal y total estimado para seguimiento.",
+            "icon": "bi-receipt",
         },
     ],
     "faqs": [
@@ -253,7 +250,7 @@ PRODUCT = {
     "policies": [
         {
             "title": "Privacidad",
-            "text": "Los datos del formulario se usan únicamente para registrar, confirmar y dar seguimiento al pedido.",
+            "text": "Los datos de preventa y contacto se usan únicamente para registrar, confirmar y dar seguimiento.",
         },
         {
             "title": "Cambios y devoluciones",
@@ -394,11 +391,12 @@ PRODUCT = {
 
 
 class PreorderStore:
-    """Persist preorders in SQL Server or MongoDB when configured, otherwise in SQLite."""
+    """Persist form submissions in SQL Server or MongoDB when configured, otherwise in SQLite."""
 
     def __init__(self):
         self.backend = "sqlite"
         self.collection = None
+        self.contact_collection = None
         self.sqlserver_connection_string = None
         self.sqlite_path = Path(os.getenv("TITAN_SQLITE_PATH", "data/preorders.db"))
         self._connect_sqlserver()
@@ -471,6 +469,17 @@ class PreorderStore:
                     estimated_total DECIMAL(10, 2) NOT NULL
                 );
             END
+
+            IF OBJECT_ID('dbo.contact_messages', 'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.contact_messages (
+                    message_id NVARCHAR(32) NOT NULL PRIMARY KEY,
+                    created_at NVARCHAR(40) NOT NULL,
+                    contact_name NVARCHAR(160) NOT NULL,
+                    contact_channel NVARCHAR(160) NOT NULL,
+                    message NVARCHAR(MAX) NOT NULL
+                );
+            END
             """
         )
         conn.commit()
@@ -487,9 +496,11 @@ class PreorderStore:
             client.admin.command("ping")
             db_name = os.getenv("MONGO_DB", "titan_market")
             self.collection = client[db_name]["preorders"]
+            self.contact_collection = client[db_name]["contact_messages"]
             self.backend = "mongo"
         except Exception:
             self.collection = None
+            self.contact_collection = None
             self.backend = "sqlite"
 
     def _init_sqlite(self):
@@ -510,6 +521,17 @@ class PreorderStore:
                     payment_method TEXT,
                     notes TEXT,
                     estimated_total REAL NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS contact_messages (
+                    message_id TEXT PRIMARY KEY,
+                    created_at TEXT NOT NULL,
+                    contact_name TEXT NOT NULL,
+                    contact_channel TEXT NOT NULL,
+                    message TEXT NOT NULL
                 )
                 """
             )
@@ -580,6 +602,54 @@ class PreorderStore:
             )
             conn.commit()
 
+    def create_contact(self, record):
+        if self.sqlserver_connection_string is not None:
+            self._create_contact_sqlserver(record)
+            return record
+
+        if self.contact_collection is not None:
+            self.contact_collection.insert_one(record.copy())
+            return record
+
+        with sqlite3.connect(self.sqlite_path) as conn:
+            conn.execute(
+                """
+                INSERT INTO contact_messages (
+                    message_id, created_at, contact_name, contact_channel, message
+                )
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    record["message_id"],
+                    record["created_at"],
+                    record["contact_name"],
+                    record["contact_channel"],
+                    record["message"],
+                ),
+            )
+        return record
+
+    def _create_contact_sqlserver(self, record):
+        import pyodbc
+
+        with pyodbc.connect(self.sqlserver_connection_string, timeout=3) as conn:
+            conn.execute(
+                """
+                INSERT INTO dbo.contact_messages (
+                    message_id, created_at, contact_name, contact_channel, message
+                )
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    record["message_id"],
+                    record["created_at"],
+                    record["contact_name"],
+                    record["contact_channel"],
+                    record["message"],
+                ),
+            )
+            conn.commit()
+
     def list_recent(self, limit=30):
         if self.sqlserver_connection_string is not None:
             return self._list_recent_sqlserver(limit)
@@ -615,6 +685,45 @@ class PreorderStore:
                     product_name, quantity, channel, payment_method, notes,
                     CAST(estimated_total AS FLOAT) AS estimated_total
                 FROM dbo.preorders
+                ORDER BY created_at DESC
+                """
+            )
+            columns = [column[0] for column in cursor.description]
+            return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+    def list_recent_contacts(self, limit=30):
+        if self.sqlserver_connection_string is not None:
+            return self._list_recent_contacts_sqlserver(limit)
+
+        if self.contact_collection is not None:
+            docs = (
+                self.contact_collection.find({}, {"_id": 0})
+                .sort("created_at", -1)
+                .limit(int(limit))
+            )
+            return list(docs)
+
+        with sqlite3.connect(self.sqlite_path) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                """
+                SELECT * FROM contact_messages
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (int(limit),),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def _list_recent_contacts_sqlserver(self, limit):
+        import pyodbc
+
+        with pyodbc.connect(self.sqlserver_connection_string, timeout=3) as conn:
+            cursor = conn.execute(
+                f"""
+                SELECT TOP {int(limit)}
+                    message_id, created_at, contact_name, contact_channel, message
+                FROM dbo.contact_messages
                 ORDER BY created_at DESC
                 """
             )
@@ -757,6 +866,46 @@ def preordenar():
     )
 
 
+@home_bp.route("/contacto", methods=["POST"])
+def registrar_contacto():
+    data = request.get_json(silent=True) or request.form
+
+    contact_name = (data.get("contact_name") or "").strip()
+    contact_channel = (data.get("contact_channel") or "").strip()
+    message = (data.get("contact_message") or data.get("message") or "").strip()
+
+    errors = []
+    if len(contact_name) < 3:
+        errors.append("Escribe tu nombre.")
+    if len(contact_channel) < 6:
+        errors.append("Agrega un correo o WhatsApp válido.")
+    if len(message) < 8:
+        errors.append("Escribe un mensaje más claro.")
+
+    if errors:
+        return jsonify({"errors": errors}), 400
+
+    record = {
+        "message_id": f"MSG-{uuid4().hex[:8].upper()}",
+        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "contact_name": contact_name,
+        "contact_channel": contact_channel,
+        "message": message,
+    }
+    store.create_contact(record)
+
+    return (
+        jsonify(
+            {
+                "message": "Consulta registrada.",
+                "contact": record,
+                "storage": store.backend,
+            }
+        ),
+        201,
+    )
+
+
 @home_bp.route("/api/preordenes", methods=["GET"])
 def listar_preordenes():
     limit = request.args.get("limit", 30)
@@ -766,3 +915,14 @@ def listar_preordenes():
         limit = 30
 
     return jsonify({"items": store.list_recent(limit), "storage": store.backend})
+
+
+@home_bp.route("/api/contactos", methods=["GET"])
+def listar_contactos():
+    limit = request.args.get("limit", 30)
+    try:
+        limit = max(1, min(int(limit), 100))
+    except ValueError:
+        limit = 30
+
+    return jsonify({"items": store.list_recent_contacts(limit), "storage": store.backend})
