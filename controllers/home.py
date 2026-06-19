@@ -652,6 +652,11 @@ def index():
     return render_template("index.html", product=PRODUCT, storage_backend=store.backend)
 
 
+@home_bp.route("/healthz")
+def healthz():
+    return jsonify({"status": "ok", "storage": store.backend})
+
+
 @home_bp.route("/descripcion")
 def descripcion():
     return render_template(
