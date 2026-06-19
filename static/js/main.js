@@ -1,147 +1,295 @@
-/* ══════════════════════════════════════════════════════════
-   JAVASCRIPT — Galleta Titán
-══════════════════════════════════════════════════════════ */
+const $ = (selector, scope = document) => scope.querySelector(selector);
+const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
 
-// ── Scroll reveal ───────────────────────────────────────────
-const revealObserver = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      e.target.classList.add('visible');
-      revealObserver.unobserve(e.target);
-    }
+let lastQuote = null;
+let quoteTimer = null;
+
+function setMessage(node, type, text) {
+  if (!node) return;
+  node.className = `form-message is-${type}`;
+  node.textContent = text;
+}
+
+function clearMessage(node) {
+  if (!node) return;
+  node.className = 'form-message';
+  node.textContent = '';
+}
+
+function getPrototypeMeta(productId) {
+  const source = $(`[data-prototype="${productId}"]`);
+  return {
+    id: productId,
+    name: source?.dataset.name || 'Galleta Titán Original',
+    tag: source?.dataset.tag || 'Prototipo real',
+    accent: source?.dataset.accent || '#0c4f9d',
+  };
+}
+
+function updateProgress() {
+  const steps = $$('.checkout-progress span');
+  const nameReady = ($("input[name='customer_name']")?.value || '').trim().length >= 3;
+  const phoneReady = ($("input[name='phone']")?.value || '').trim().length >= 8;
+
+  steps[0]?.classList.add('is-active');
+  steps[1]?.classList.toggle('is-active', Boolean(lastQuote));
+  steps[2]?.classList.toggle('is-active', nameReady && phoneReady);
+}
+
+function setSelectedPrototype(productId, shouldQuote = true) {
+  const quoteProduct = $('#quoteProduct');
+  const preorderProduct = $('#preorderProduct');
+  const meta = getPrototypeMeta(productId);
+
+  if (quoteProduct) quoteProduct.value = productId;
+  if (preorderProduct) preorderProduct.value = productId;
+
+  document.documentElement.style.setProperty('--active-accent', meta.accent);
+  $('#builderPreview')?.style.setProperty('--active-accent', meta.accent);
+  $('.preorder-panel')?.style.setProperty('--active-accent', meta.accent);
+  $('.quote-panel')?.style.setProperty('--active-accent', meta.accent);
+
+  $('#previewName').textContent = meta.name;
+  $('#previewTag').textContent = meta.tag;
+  $('#liveProductName').textContent = meta.name;
+
+  $$('.prototype-pick, .builder-choice').forEach(button => {
+    button.classList.toggle('is-selected', button.dataset.prototype === productId);
   });
-}, { threshold: 0.12 });
+  $$('[data-prototype-card]').forEach(card => {
+    card.classList.toggle('is-selected', card.dataset.prototypeCard === productId);
+  });
 
-document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+  if (shouldQuote) scheduleQuote();
+}
 
+function payloadFromForm(form) {
+  return Object.fromEntries(new FormData(form).entries());
+}
 
-// ── Navbar scroll shadow ────────────────────────────────────
-window.addEventListener('scroll', () => {
-  const nav = document.getElementById('mainNav');
-  if (window.scrollY > 40) {
-    nav.style.boxShadow = '0 4px 24px rgba(4,46,123,0.4)';
-  } else {
-    nav.style.boxShadow = 'none';
+function renderQuote(data) {
+  lastQuote = data;
+  $('#resultUnits').textContent = `${data.singles} suelta(s)`;
+  $('#resultPacks').textContent = `${data.packs} paquete(s)`;
+  $('#resultBoxes').textContent = `${data.boxes} caja(s)`;
+  $('#resultTotal').textContent = data.formatted_total;
+  $('#liveTotal').textContent = data.formatted_total;
+  $('#liveQuantity').textContent = `${data.quantity} unidades · ${summaryLabel(data)}`;
+  $('#preorderQuantity').value = data.quantity;
+  updateProgress();
+}
+
+function summaryLabel(data) {
+  const parts = [];
+  if (data.boxes) parts.push(`${data.boxes} caja(s)`);
+  if (data.packs) parts.push(`${data.packs} pack(s)`);
+  if (data.singles) parts.push(`${data.singles} unidad(es)`);
+  return parts.join(' + ') || 'pedido individual';
+}
+
+async function fetchQuote() {
+  const quoteForm = $('#quoteForm');
+  if (!quoteForm) return;
+
+  const payload = payloadFromForm(quoteForm);
+  const response = await fetch('/cotizar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo calcular la cotización.');
   }
-});
 
+  renderQuote(data);
+}
 
-// ── Cotización ──────────────────────────────────────────────
-const btnCalcular   = document.getElementById('btnCalcular');
-const btnAgregar    = document.getElementById('btnAgregar');
-const resultPanel   = document.getElementById('resultado-cotizacion');
-let   lastQuote     = null;   // Guarda el resultado para el carrito
-
-btnCalcular.addEventListener('click', async () => {
-  const cantidad = parseInt(document.getElementById('inputCantidad').value);
-  const sabor    = document.getElementById('selectSabor').value;
-
-  btnCalcular.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Calculando...';
-  btnCalcular.disabled  = true;
-
-  try {
-    const res  = await fetch('/cotizar', {
-      method : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body   : JSON.stringify({ cantidad, sabor }),
+function scheduleQuote() {
+  clearTimeout(quoteTimer);
+  quoteTimer = setTimeout(() => {
+    fetchQuote().catch(error => {
+      console.warn(error.message);
     });
-    const data = await res.json();
+  }, 180);
+}
 
-    if (!res.ok) {
-      alert(data.error || 'Error en la solicitud.');
-      return;
-    }
+function celebrate() {
+  const burst = $('#celebrationBurst');
+  if (!burst) return;
 
-    // Mostrar resultado
-    document.getElementById('res-cajas').textContent      = `${data.cajas} caja(s)`;
-    document.getElementById('res-sueltas').textContent    = `${data.sueltas} u.`;
-    document.getElementById('res-sub-cajas').textContent  = `$${data.subtotal_cajas.toFixed(2)} USD`;
-    document.getElementById('res-sub-sueltas').textContent= `$${data.subtotal_sueltas.toFixed(2)} USD`;
-    document.getElementById('res-total').textContent      = `$${data.total.toFixed(2)} USD`;
-    document.getElementById('res-proteina').textContent   = `${data.proteina_total_g}g`;
+  const colors = ['#bdefff', '#35b9f2', '#0a58b8', '#003b88'];
+  burst.innerHTML = '';
 
-    resultPanel.style.display = 'block';
-    btnAgregar.style.display  = 'inline-block';
-    lastQuote = data;
-
-  } catch (err) {
-    alert('Error de conexión. Intenta nuevamente.');
-  } finally {
-    btnCalcular.innerHTML = '<i class="bi bi-calculator me-2"></i>Calcular precio';
-    btnCalcular.disabled  = false;
+  for (let i = 0; i < 24; i += 1) {
+    const piece = document.createElement('span');
+    piece.style.left = `${8 + Math.random() * 84}%`;
+    piece.style.top = `${Math.random() * 18}%`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = `${Math.random() * 180}ms`;
+    burst.appendChild(piece);
   }
-});
 
+  burst.classList.add('is-active');
+  setTimeout(() => burst.classList.remove('is-active'), 1100);
+}
 
-// ── Agregar al carrito ──────────────────────────────────────
-let cartItems = [];
+document.addEventListener('DOMContentLoaded', () => {
+  const nav = $('#mainNav');
+  const quoteForm = $('#quoteForm');
+  const preorderForm = $('#preorderForm');
+  const preorderMessage = $('#preorderMessage');
+  const scrollTarget = document.body.dataset.scrollTo;
 
-btnAgregar.addEventListener('click', async () => {
-  if (!lastQuote) return;
-
-  try {
-    await fetch('/carrito/agregar', {
-      method : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body   : JSON.stringify({
-        cantidad: lastQuote.cantidad,
-        sabor   : lastQuote.sabor,
-        subtotal: lastQuote.total,
-      }),
-    });
-
-    // Actualizar UI local
-    cartItems.push({ ...lastQuote });
-    updateCartUI();
-    renderCartPanel();
-
-    // Feedback visual
-    btnAgregar.innerHTML = '<i class="bi bi-check2 me-2"></i>¡Agregado!';
+  if (scrollTarget) {
     setTimeout(() => {
-      btnAgregar.innerHTML = '<i class="bi bi-bag-plus me-2"></i>Agregar al carrito';
-    }, 2000);
-
-  } catch (err) {
-    alert('Error al agregar al carrito.');
-  }
-});
-
-function updateCartUI() {
-  document.getElementById('cartCount').textContent = cartItems.length;
-}
-
-function renderCartPanel() {
-  const body  = document.getElementById('cartBody');
-  if (cartItems.length === 0) {
-    body.innerHTML = '<p style="color:rgba(227,242,255,0.4);text-align:center;margin-top:2rem;">Carrito vacío.</p>';
-    return;
+      document.getElementById(scrollTarget)?.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
   }
 
-  let total = 0;
-  let html  = '';
+  if ('IntersectionObserver' in window) {
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
 
-  cartItems.forEach((item, i) => {
-    total += item.total;
-    html  += `
-      <div class="cart-item">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <p class="item-name mb-1">Galleta Titán</p>
-            <p class="item-detail mb-0">${item.cantidad} u. · ${item.sabor}</p>
-          </div>
-          <span class="item-price">$${item.total.toFixed(2)}</span>
-        </div>
-      </div>`;
+    $$('.reveal').forEach(element => revealObserver.observe(element));
+  } else {
+    $$('.reveal').forEach(element => element.classList.add('visible'));
+  }
+
+  const updateNav = () => {
+    nav?.classList.toggle('is-scrolled', window.scrollY > 16);
+  };
+  updateNav();
+  window.addEventListener('scroll', updateNav, { passive: true });
+
+  $$('.nav-link').forEach(link => {
+    link.addEventListener('click', () => {
+      const collapse = $('#navMenu');
+      if (collapse?.classList.contains('show') && window.bootstrap) {
+        window.bootstrap.Collapse.getOrCreateInstance(collapse).hide();
+      }
+    });
   });
 
-  html += `
-    <div class="cart-total-row mt-3">
-      <span>TOTAL DEL PEDIDO</span>
-      <span style="color:var(--ocean-300)">$${total.toFixed(2)} USD</span>
-    </div>
-    <button class="btn-titan-primary w-100 mt-4" style="text-align:center;">
-      <i class="bi bi-whatsapp me-2"></i>Confirmar pedido
-    </button>`;
+  $$('.campaign-tab').forEach(tabButton => {
+    tabButton.addEventListener('click', () => {
+      const target = tabButton.dataset.campaignTab;
+      $$('.campaign-tab').forEach(button => {
+        button.classList.toggle('is-active', button === tabButton);
+      });
+      $$('.campaign-panel').forEach(panel => {
+        panel.classList.toggle('is-active', panel.dataset.campaignPanel === target);
+      });
+    });
+  });
 
-  body.innerHTML = html;
-}
+  const firstPrototype = $('.builder-choice')?.dataset.prototype || $('.prototype-pick')?.dataset.prototype;
+  if (firstPrototype) setSelectedPrototype(firstPrototype, false);
+
+  $$('.prototype-pick, .builder-choice').forEach(button => {
+    button.addEventListener('click', () => {
+      setSelectedPrototype(button.dataset.prototype);
+      if (button.classList.contains('prototype-pick')) {
+        $('#preorden')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  $('#quoteProduct')?.addEventListener('change', event => {
+    setSelectedPrototype(event.target.value);
+  });
+
+  $('#preorderProduct')?.addEventListener('change', event => {
+    setSelectedPrototype(event.target.value);
+  });
+
+  $$('.stepper-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const quantity = $('#quoteQuantity');
+      const nextValue = Math.max(1, Number(quantity.value || 1) + Number(button.dataset.step || 0));
+      quantity.value = nextValue;
+      $('#preorderQuantity').value = nextValue;
+      scheduleQuote();
+    });
+  });
+
+  $('#quoteQuantity')?.addEventListener('input', event => {
+    const nextValue = Math.max(1, Number(event.target.value || 1));
+    $('#preorderQuantity').value = nextValue;
+    scheduleQuote();
+  });
+
+  quoteForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submitButton = $('button[type="submit"]', quoteForm);
+
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Actualizando';
+
+    try {
+      await fetchQuote();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Actualizar resumen';
+    }
+  });
+
+  preorderForm?.addEventListener('input', updateProgress);
+  preorderForm?.addEventListener('change', updateProgress);
+
+  preorderForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    clearMessage(preorderMessage);
+
+    const submitButton = $('button[type="submit"]', preorderForm);
+    const payload = payloadFromForm(preorderForm);
+    payload.quantity = $('#preorderQuantity')?.value || $('#quoteQuantity')?.value || '1';
+
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Registrando';
+
+    try {
+      const response = await fetch('/preordenar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        const errors = data.errors?.join(' ') || 'No se pudo registrar el pedido.';
+        throw new Error(errors);
+      }
+
+      setMessage(
+        preorderMessage,
+        'success',
+        `Pedido ${data.order.order_id} registrado por C$${data.order.estimated_total.toFixed(2)}. Ya queda listo para seguimiento.`
+      );
+      celebrate();
+      preorderForm.reset();
+      $('#quoteQuantity').value = 5;
+      $('#preorderQuantity').value = 5;
+      setSelectedPrototype(firstPrototype, false);
+      await fetchQuote();
+    } catch (error) {
+      setMessage(preorderMessage, 'error', error.message);
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = '<i class="bi bi-send-check"></i> Registrar pedido';
+      updateProgress();
+    }
+  });
+
+  fetchQuote().catch(error => console.warn(error.message));
+  updateProgress();
+});
