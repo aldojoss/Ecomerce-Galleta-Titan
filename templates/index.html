@@ -31,11 +31,12 @@
 
       <div class="collapse navbar-collapse" id="navMenu">
         <ul class="navbar-nav ms-auto align-items-lg-center">
-          <li class="nav-item"><a class="nav-link" href="#descripcion">Propuesta</a></li>
-          <li class="nav-item"><a class="nav-link" href="#producto">Producto</a></li>
-          <li class="nav-item"><a class="nav-link" href="#mercado">Mercado</a></li>
-          <li class="nav-item"><a class="nav-link" href="#campana">Campaña 360</a></li>
-          <li class="nav-item"><a class="nav-link" href="#preorden">Preordenar</a></li>
+          <li class="nav-item"><a class="nav-link" href="#nosotros">Quiénes somos</a></li>
+          <li class="nav-item"><a class="nav-link" href="#catalogo">Catálogo</a></li>
+          <li class="nav-item"><a class="nav-link" href="#ofertas">Ofertas</a></li>
+          <li class="nav-item"><a class="nav-link" href="#compra">Cómo comprar</a></li>
+          <li class="nav-item"><a class="nav-link" href="#faq">FAQ</a></li>
+          <li class="nav-item"><a class="nav-link nav-cta" href="#preorden">Preordenar</a></li>
         </ul>
       </div>
     </div>
@@ -140,6 +141,52 @@
       </div>
     </section>
 
+    <section id="nosotros" class="section section-about">
+      <div class="container-xl">
+        <div class="about-layout">
+          <div class="section-head reveal">
+            <p class="eyebrow">Quiénes somos</p>
+            <h2>Una marca local creada para vender snacks funcionales sin complicar la compra.</h2>
+            <p>{{ product.about.history }}</p>
+          </div>
+
+          <div class="identity-grid">
+            <article class="identity-card reveal">
+              <i class="bi bi-bullseye"></i>
+              <h3>Misión</h3>
+              <p>{{ product.about.mission }}</p>
+            </article>
+            <article class="identity-card reveal">
+              <i class="bi bi-eye"></i>
+              <h3>Visión</h3>
+              <p>{{ product.about.vision }}</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="values-row reveal">
+          <div>
+            <p class="eyebrow">Valores</p>
+            <h3>Calidad, claridad y atención rápida.</h3>
+          </div>
+          <div class="value-chips" aria-label="Valores de la marca">
+            {% for value in product.about["values"] %}
+            <span>{{ value }}</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="differentiator-grid">
+          {% for item in product.about["differentiators"] %}
+          <article class="differentiator-item reveal">
+            <i class="bi bi-check2-circle"></i>
+            <span>{{ item }}</span>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
     <section id="descripcion" class="section section-light">
       <div class="container-xl">
         <div class="section-head reveal">
@@ -176,14 +223,62 @@
       </div>
     </section>
 
+    <section id="catalogo" class="section section-catalog">
+      <div class="container-xl">
+        <div class="section-head reveal">
+          <p class="eyebrow">Catálogo</p>
+          <h2>Producto disponible para preventa.</h2>
+          <p>
+            Catálogo inicial con imagen, precio, disponibilidad y consulta directa.
+            La línea crecerá cuando el prototipo confirme rotación y recompra.
+          </p>
+        </div>
+
+        <div class="catalog-toolbar reveal">
+          <label class="catalog-search">
+            <i class="bi bi-search"></i>
+            <input type="search" id="catalogSearch" placeholder="Buscar producto, categoría o ingrediente" />
+          </label>
+          <div class="catalog-filters" aria-label="Filtros de catálogo">
+            <button type="button" class="catalog-filter is-active" data-filter="todos">Todos</button>
+            <button type="button" class="catalog-filter" data-filter="snack funcional">Snack funcional</button>
+            <button type="button" class="catalog-filter" data-filter="preventa">Disponible</button>
+          </div>
+        </div>
+
+        <div class="catalog-grid">
+          {% for item in product.catalog %}
+          <article class="catalog-card reveal" data-catalog-card data-category="{{ item.category|lower }}" data-availability="{{ item.availability|lower }}">
+            <div class="catalog-media">
+              <img src="{{ url_for('static', filename=item.image) }}?v=20260605c" alt="{{ item.name }}" />
+            </div>
+            <div class="catalog-body">
+              <span>{{ item.category }}</span>
+              <h3>{{ item.name }}</h3>
+              <p>{{ item.description }}</p>
+              <div class="catalog-meta">
+                <strong>{{ item.price }}</strong>
+                <small>{{ item.availability }}</small>
+              </div>
+              <div class="catalog-actions">
+                <a href="#producto" class="btn-quiet light"><i class="bi bi-info-circle"></i> Detalle</a>
+                <a href="#preorden" class="btn-main compact"><i class="bi bi-cart-plus"></i> Comprar</a>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
     <section id="producto" class="section section-product">
       <div class="container-xl">
         <div class="section-head narrow reveal">
-          <p class="eyebrow">Producto actual</p>
-          <h2>Un solo prototipo real, listo para validarse en preventa.</h2>
+          <p class="eyebrow">Detalle de producto</p>
+          <h2>Ficha comercial de la Galleta Titán Original.</h2>
           <p>
-            La galleta actual se muestra tal como existe: textura artesanal,
-            empaque transparente piloto y datos técnicos para corregir la versión comercial.
+            Fotografías reales, beneficios, especificaciones, precio, disponibilidad
+            y productos relacionados para que el cliente entienda qué compra.
           </p>
         </div>
 
@@ -206,6 +301,20 @@
               <h3>{{ prototype.name }}</h3>
               <strong>{{ prototype.accent }}</strong>
               <p>{{ prototype.text }}</p>
+              <div class="product-detail-grid">
+                <div>
+                  <span>Precio</span>
+                  <strong>C${{ product.price_unit }} unidad</strong>
+                </div>
+                <div>
+                  <span>Disponibilidad</span>
+                  <strong>Preventa activa</strong>
+                </div>
+                <div>
+                  <span>Garantía</span>
+                  <strong>Producto cerrado y en buen estado</strong>
+                </div>
+              </div>
               <button
                 type="button"
                 class="prototype-pick"
@@ -222,6 +331,35 @@
           {% endfor %}
         </div>
 
+        <div class="detail-columns">
+          {% for item in product.catalog %}
+          <article class="detail-panel reveal">
+            <h3>Beneficios</h3>
+            <ul>
+              {% for benefit in item.benefits %}
+              <li>{{ benefit }}</li>
+              {% endfor %}
+            </ul>
+          </article>
+          <article class="detail-panel reveal">
+            <h3>Especificaciones</h3>
+            <ul>
+              {% for detail in item.details %}
+              <li>{{ detail }}</li>
+              {% endfor %}
+            </ul>
+          </article>
+          <article class="detail-panel reveal">
+            <h3>Relacionados</h3>
+            <ul>
+              {% for related in item.related %}
+              <li>{{ related }}</li>
+              {% endfor %}
+            </ul>
+          </article>
+          {% endfor %}
+        </div>
+
         <div class="real-gallery" aria-label="Fotos del prototipo real">
           {% for photo in product.gallery %}
           <figure class="gallery-card reveal">
@@ -231,6 +369,26 @@
               <p>{{ photo.text }}</p>
             </figcaption>
           </figure>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section id="ofertas" class="section section-offers">
+      <div class="container-xl">
+        <div class="section-head reveal">
+          <p class="eyebrow">Promociones y ofertas</p>
+          <h2>Ofertas listas para activar ventas.</h2>
+          <p>Combos, paquetes y activaciones para comunicar valor sin depender de descuentos agresivos.</p>
+        </div>
+        <div class="offer-grid">
+          {% for offer in product.offers %}
+          <article class="offer-card reveal">
+            <span>{{ offer.tag }}</span>
+            <h3>{{ offer.name }}</h3>
+            <p>{{ offer.text }}</p>
+            <a href="#preorden">{{ offer.cta }} <i class="bi bi-arrow-right"></i></a>
+          </article>
           {% endfor %}
         </div>
       </div>
@@ -404,6 +562,77 @@
       </div>
     </section>
 
+    <section id="compra" class="section section-buying">
+      <div class="container-xl">
+        <div class="section-head reveal">
+          <p class="eyebrow">Cómo comprar · Envíos y pagos</p>
+          <h2>Compra clara, entrega coordinada y pago seguro.</h2>
+          <p>
+            La página responde lo esencial antes del pedido: cuánto cuesta, cómo se compra,
+            cómo se paga, cómo se entrega y qué condiciones aplican.
+          </p>
+        </div>
+
+        <div class="buying-layout">
+          <div class="steps-panel reveal">
+            {% for step in product.purchase_steps %}
+            <article>
+              <span>0{{ loop.index }}</span>
+              <h3>{{ step.title }}</h3>
+              <p>{{ step.text }}</p>
+            </article>
+            {% endfor %}
+          </div>
+          <div class="info-panel reveal">
+            <h3>Métodos de pago</h3>
+            <ul>
+              {% for method in product.payment_methods %}
+              <li><i class="bi bi-shield-check"></i>{{ method }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div class="info-panel reveal">
+            <h3>Envíos y entregas</h3>
+            <ul>
+              {% for item in product.delivery %}
+              <li><i class="bi bi-geo-alt"></i>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-trust">
+      <div class="container-xl">
+        <div class="section-head reveal">
+          <p class="eyebrow">Confianza</p>
+          <h2>Reseñas piloto y políticas visibles.</h2>
+          <p>La marca muestra opiniones, condiciones y manejo de datos para que el cliente compre con más seguridad.</p>
+        </div>
+
+        <div class="testimonial-grid">
+          {% for item in product.testimonials %}
+          <article class="testimonial-card reveal">
+            <div class="rating" aria-label="Calificación {{ item.rating }}">★★★★★ <span>{{ item.rating }}</span></div>
+            <p>“{{ item.text }}”</p>
+            <strong>{{ item.name }}</strong>
+            <small>{{ item.role }}</small>
+          </article>
+          {% endfor %}
+        </div>
+
+        <div class="policy-grid">
+          {% for policy in product.policies %}
+          <article class="policy-card reveal">
+            <h3>{{ policy.title }}</h3>
+            <p>{{ policy.text }}</p>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
     <section id="preorden" class="section section-order">
       <div class="container-xl">
         <div class="section-head reveal">
@@ -434,8 +663,8 @@
             </div>
 
             <form class="quote-panel" id="quoteForm">
-              <div class="panel-kicker">Paso 1 · Producto</div>
-              <h3>Producto actual para preventa</h3>
+              <div class="panel-kicker">Carrito de preventa</div>
+              <h3>Producto seleccionado</h3>
               <select id="quoteProduct" name="producto" class="visually-hidden">
                 {% for prototype in product.prototypes %}
                 <option value="{{ prototype.id }}">{{ prototype.name }}</option>
@@ -588,6 +817,71 @@
         </div>
       </div>
     </section>
+
+    <section id="faq" class="section section-faq">
+      <div class="container-xl">
+        <div class="section-head reveal">
+          <p class="eyebrow">Preguntas frecuentes</p>
+          <h2>Lo que el cliente necesita saber antes de pedir.</h2>
+        </div>
+        <div class="faq-list">
+          {% for item in product.faqs %}
+          <details class="faq-item reveal">
+            <summary>{{ item.question }}</summary>
+            <p>{{ item.answer }}</p>
+          </details>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section id="contacto" class="section section-contact">
+      <div class="container-xl contact-layout">
+        <div class="contact-copy reveal">
+          <p class="eyebrow">Contacto y ubicación</p>
+          <h2>Atención rápida para pedidos, entregas y consultas.</h2>
+          <div class="contact-list">
+            <a href="{{ product.contact.whatsapp }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>{{ product.contact.phone }}</a>
+            <a href="mailto:{{ product.contact.email }}"><i class="bi bi-envelope"></i>{{ product.contact.email }}</a>
+            <span><i class="bi bi-geo-alt"></i>{{ product.contact.address }}</span>
+            <span><i class="bi bi-clock"></i>{{ product.contact.hours }}</span>
+          </div>
+          <div class="socials contact-socials">
+            <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="#" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+            <a href="{{ product.contact.whatsapp }}" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+          </div>
+        </div>
+
+        <form class="contact-panel reveal" id="contactForm">
+          <h3>Formulario de contacto</h3>
+          <label>
+            Nombre
+            <input type="text" name="contact_name" required />
+          </label>
+          <label>
+            Correo o WhatsApp
+            <input type="text" name="contact_channel" required />
+          </label>
+          <label>
+            Mensaje
+            <textarea name="contact_message" rows="4" required></textarea>
+          </label>
+          <button type="submit" class="btn-main full"><i class="bi bi-send"></i> Enviar consulta</button>
+          <div class="form-message" id="contactMessage" role="status" aria-live="polite"></div>
+        </form>
+
+        <div class="map-panel reveal">
+          <iframe
+            title="Ubicación de referencia Galleta Titán"
+            src="https://www.google.com/maps?q={{ product.contact.map_query|urlencode }}&output=embed"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -598,8 +892,9 @@
       </div>
       <div>
         <h2>Contacto</h2>
-        <p>Managua, Nicaragua</p>
-        <p>contacto@galletatitan.com</p>
+        <p>{{ product.contact.address }}</p>
+        <p>{{ product.contact.email }}</p>
+        <p>{{ product.contact.hours }}</p>
       </div>
       <div>
         <h2>Redes sugeridas</h2>

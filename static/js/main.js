@@ -135,11 +135,47 @@ function celebrate() {
   setTimeout(() => burst.classList.remove('is-active'), 1100);
 }
 
+function setupCatalogFilters() {
+  const search = $('#catalogSearch');
+  const filters = $$('.catalog-filter');
+  const cards = $$('[data-catalog-card]');
+  let activeFilter = 'todos';
+
+  const applyFilters = () => {
+    const query = (search?.value || '').trim().toLowerCase();
+
+    cards.forEach(card => {
+      const text = card.textContent.toLowerCase();
+      const category = card.dataset.category || '';
+      const availability = card.dataset.availability || '';
+      const matchesText = !query || text.includes(query);
+      const matchesFilter =
+        activeFilter === 'todos' ||
+        category.includes(activeFilter) ||
+        availability.includes(activeFilter);
+
+      card.classList.toggle('is-hidden', !(matchesText && matchesFilter));
+    });
+  };
+
+  search?.addEventListener('input', applyFilters);
+
+  filters.forEach(button => {
+    button.addEventListener('click', () => {
+      activeFilter = button.dataset.filter || 'todos';
+      filters.forEach(item => item.classList.toggle('is-active', item === button));
+      applyFilters();
+    });
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const nav = $('#mainNav');
   const quoteForm = $('#quoteForm');
   const preorderForm = $('#preorderForm');
   const preorderMessage = $('#preorderMessage');
+  const contactForm = $('#contactForm');
+  const contactMessage = $('#contactMessage');
   const scrollTarget = document.body.dataset.scrollTo;
 
   if (scrollTarget) {
@@ -189,6 +225,8 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
   });
+
+  setupCatalogFilters();
 
   const firstPrototype = $('.builder-choice')?.dataset.prototype || $('.prototype-pick')?.dataset.prototype;
   if (firstPrototype) setSelectedPrototype(firstPrototype, false);
@@ -288,6 +326,12 @@ document.addEventListener('DOMContentLoaded', () => {
       submitButton.innerHTML = '<i class="bi bi-send-check"></i> Registrar pedido';
       updateProgress();
     }
+  });
+
+  contactForm?.addEventListener('submit', event => {
+    event.preventDefault();
+    setMessage(contactMessage, 'success', 'Consulta recibida. Para presentación, este formulario confirma el contacto; el seguimiento se realiza por WhatsApp o correo.');
+    contactForm.reset();
   });
 
   fetchQuote().catch(error => console.warn(error.message));

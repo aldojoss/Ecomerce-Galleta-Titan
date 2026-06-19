@@ -88,6 +88,33 @@ PRODUCT = {
             "text": "Presentación individual en bolsa transparente para mochila, bolso o mostrador.",
         },
     ],
+    "about": {
+        "history": (
+            "Galleta Titán es una propuesta local nacida para comercializar un snack "
+            "funcional, práctico y accesible en puntos de alto movimiento universitario "
+            "y laboral de Managua."
+        ),
+        "mission": (
+            "Ofrecer galletas funcionales de avena con ingredientes reconocibles, "
+            "precio claro y atención cercana para quienes necesitan energía durante su jornada."
+        ),
+        "vision": (
+            "Convertirse en una marca local referente de snacks prácticos, confiables "
+            "y fáciles de comprar en universidades, oficinas y comercios de conveniencia."
+        ),
+        "values": [
+            "Calidad artesanal",
+            "Transparencia en ingredientes",
+            "Atención rápida",
+            "Innovación local",
+        ],
+        "differentiators": [
+            "Receta con avena, banano, maní y linaza.",
+            "Precio directo y fácil de recordar.",
+            "Producto real validado antes de escalar.",
+            "Enfoque en compra rápida y recompra semanal.",
+        ],
+    },
     "prototypes": [
         {
             "id": "galleta-titan-original",
@@ -98,6 +125,31 @@ PRODUCT = {
             "color": "#0c4f9d",
             "image": "img/titan-cookie-hand.jpeg",
         },
+    ],
+    "catalog": [
+        {
+            "id": "galleta-titan-original",
+            "name": "Galleta Titán Original",
+            "category": "Snack funcional",
+            "price": "C$25 unidad",
+            "availability": "Disponible en preventa",
+            "image": "img/titan-cookie-cutout.png",
+            "description": (
+                "Galleta artesanal de avena con banano, mantequilla de maní y linaza. "
+                "Diseñada para consumo individual y venta en puntos de paso rápido."
+            ),
+            "details": [
+                "Peso piloto: 73 g; versión comercial proyectada: 55 g.",
+                "Empaque piloto transparente individual.",
+                "Producto sin promesas médicas: comunica saciedad, practicidad y energía gradual.",
+            ],
+            "benefits": [
+                "Portátil para clases, oficina o recorridos diarios.",
+                "Ingredientes visibles y reconocibles.",
+                "Precio accesible para compra rápida.",
+            ],
+            "related": ["Combo con café o jugo", "Pack semanal de 5 unidades"],
+        }
     ],
     "channels": [
         "RUSB como canal directo de validación",
@@ -110,6 +162,120 @@ PRODUCT = {
         "Paquete semanal de 3 a 5 unidades",
         "Muestras gratis por introducción",
     ],
+    "offers": [
+        {
+            "name": "Combo de jornada",
+            "tag": "Oferta de lanzamiento",
+            "text": "Galleta Titán + café o jugo para resolver hambre y energía en una sola compra.",
+            "cta": "Consultar combo",
+        },
+        {
+            "name": "Pack semanal",
+            "tag": "Ahorro por volumen",
+            "text": "Reserva 5 unidades para la semana y recógelas en punto acordado.",
+            "cta": "Armar pack",
+        },
+        {
+            "name": "Muestra piloto",
+            "tag": "Activación",
+            "text": "Degustaciones en puntos seleccionados para dar a conocer sabor y textura.",
+            "cta": "Ver activaciones",
+        },
+    ],
+    "purchase_steps": [
+        {
+            "title": "Elegí cantidad",
+            "text": "Seleccioná unidades sueltas, pack de 5 o caja de 12 según tu necesidad.",
+        },
+        {
+            "title": "Definí entrega",
+            "text": "Escogé cafetín, pulpería, centro de trabajo o delivery por WhatsApp.",
+        },
+        {
+            "title": "Confirmá pago",
+            "text": "Podés pagar en efectivo, transferencia, billetera móvil o tarjeta.",
+        },
+    ],
+    "payment_methods": [
+        "Efectivo contra entrega",
+        "Transferencia bancaria",
+        "Tarjeta de crédito o débito",
+        "Billetera móvil o enlace de pago",
+    ],
+    "delivery": [
+        "Cobertura inicial: Managua urbana y puntos universitarios seleccionados.",
+        "Retiro piloto: RUSB, cafetines aliados o punto acordado por WhatsApp.",
+        "Tiempo estimado: entrega o retiro coordinado en el mismo día o siguiente jornada.",
+        "Costo de envío: se confirma según zona antes de finalizar el pedido.",
+    ],
+    "testimonials": [
+        {
+            "name": "Cliente piloto",
+            "role": "Estudiante universitario",
+            "rating": "5.0",
+            "text": "La textura se siente casera y llena bastante para media mañana.",
+        },
+        {
+            "name": "Compra de prueba",
+            "role": "Trabajador de oficina",
+            "rating": "4.8",
+            "text": "Me gustó que viene lista para llevar y no se siente como snack vacío.",
+        },
+        {
+            "name": "Punto de venta",
+            "role": "Validación comercial",
+            "rating": "5.0",
+            "text": "El empaque transparente ayuda porque el cliente ve la galleta real.",
+        },
+    ],
+    "faqs": [
+        {
+            "question": "¿Cómo hago un pedido?",
+            "answer": "Completá el formulario de preventa, elegí cantidad, entrega y método de pago. Luego se confirma por WhatsApp.",
+        },
+        {
+            "question": "¿Cuánto cuesta la entrega?",
+            "answer": "El costo depende de la zona. Para retiro en punto acordado no se cobra envío.",
+        },
+        {
+            "question": "¿Qué métodos de pago aceptan?",
+            "answer": "Efectivo, transferencia bancaria, tarjeta, billetera móvil o enlace de pago según disponibilidad.",
+        },
+        {
+            "question": "¿Hay cambios o devoluciones?",
+            "answer": "Si el pedido llega en mal estado o no corresponde a lo solicitado, se revisa el caso y se repone o ajusta.",
+        },
+        {
+            "question": "¿La galleta tiene garantía?",
+            "answer": "Se garantiza entrega en buen estado, empaque cerrado y producto correspondiente al pedido confirmado.",
+        },
+    ],
+    "policies": [
+        {
+            "title": "Privacidad",
+            "text": "Los datos del formulario se usan únicamente para registrar, confirmar y dar seguimiento al pedido.",
+        },
+        {
+            "title": "Cambios y devoluciones",
+            "text": "Se atienden reclamos por producto dañado, entrega incorrecta o diferencias con el pedido confirmado.",
+        },
+        {
+            "title": "Condiciones de pago",
+            "text": "El pedido se confirma con método de pago acordado. No se solicitan datos sensibles de tarjeta en la página.",
+        },
+        {
+            "title": "Seguridad",
+            "text": "La preventa guarda la información necesaria para contacto y entrega; no publica datos personales.",
+        },
+    ],
+    "contact": {
+        "phone": "+505 5101-9373",
+        "whatsapp": "https://wa.me/50551019373",
+        "email": "contacto@galletatitan.com",
+        "address": "Managua, Nicaragua · Punto piloto RUSB",
+        "hours": "Lunes a viernes · 8:00 a.m. - 5:00 p.m.",
+        "map_query": "Recinto Universitario Simon Bolivar Managua Nicaragua",
+    },
     "launch_highlights": [
         {"value": "RUSB", "label": "punto piloto de lanzamiento"},
         {"value": "POP", "label": "venta impulsada junto a caja"},
